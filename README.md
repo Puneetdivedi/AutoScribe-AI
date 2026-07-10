@@ -1,5 +1,8 @@
 # AutoScribe AI — Autonomous Document Agent
 
+[![CI](https://github.com/Puneetdivedi/AutoScribe-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/Puneetdivedi/AutoScribe-AI/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 A FastAPI service that takes a natural-language request, **plans its own task
 list, executes each step, self-checks its work, and delivers a polished
 Microsoft Word (`.docx`) document**.
@@ -75,6 +78,17 @@ python test_agent.py
   request where the agent must pick the document type and state its assumptions.
 
 Generated documents land in `outputs/`.
+
+### Unit tests (offline, no key or server needed)
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+These force the LLM client off and verify the full Plan → Execute → Reflect →
+Deliver pipeline, the validation guardrails, and JSON extraction — so they run
+in CI on every push (see `.github/workflows/ci.yml`) with no network access.
 
 ## API
 

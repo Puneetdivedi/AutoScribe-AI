@@ -17,11 +17,14 @@ fallback generators (which keep the pipeline running when the LLM is down).
 from __future__ import annotations
 
 import difflib
+import logging
 import re
 from typing import Dict, List, Optional, Tuple
 
 from .llm import complete, extract_json, llm_available
 from .schemas import Plan, Task, TaskResult
+
+logger = logging.getLogger("autoscribe.agent")
 
 PLANNER_SYSTEM = (
     "You are an expert business analyst and document architect. "
@@ -154,7 +157,7 @@ def build_plan(request: str) -> Tuple[Plan, bool]:
                 )
                 return plan, True
         except Exception as err:  # malformed plan -> fall back
-            print(f"[agent] plan parse failed, using fallback plan: {err}")
+            logger.warning("plan parse failed, using fallback plan: %s", err)
 
     return _fallback_plan(request), False
 
@@ -219,7 +222,7 @@ def execute_tasks(plan: Plan) -> Tuple[Dict[str, str], List[TaskResult], bool]:
             any_llm = any_llm or used
         except Exception as err:
             # Per-task recovery: one failed section never breaks the document.
-            print(f"[agent] section '{task.section_heading}' failed ({err}); recovering.")
+            logger.warning("section '%s' failed (%s); recovering.", task.section_heading, err)
             content = _fallback_section(task)
             status = "recovered"
 

@@ -1,0 +1,8 @@
+# Normalize line endings: stored as LF in the repo, checked out native on Windows.
+* text=auto eol=lf
+
+# Binary artifacts — never touch line endings.
+*.docx binary
+*.pdf  binary
+*.png  binary
+*.jpg  binary

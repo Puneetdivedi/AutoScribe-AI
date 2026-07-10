@@ -8,6 +8,7 @@ example of retry & fallback logic.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import time
@@ -17,8 +18,11 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+logger = logging.getLogger("autoscribe.llm")
+
 _GROQ_KEY = os.getenv("GROQ_API_KEY", "").strip()
 _GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile").strip()
+_GROQ_TIMEOUT = float(os.getenv("GROQ_TIMEOUT", "45"))  # seconds per LLM call
 
 # Lazily import so the app runs even if `groq` isn't installed.
 try:
@@ -41,7 +45,14 @@ def llm_available() -> bool:
     return _client is not None
 
 
-def complete(prompt: str, *, system: str = "", max_retries: int = 2, temperature: float = 0.4) -> LLMResult:
+def complete(
+    prompt: str,
+    *,
+    system: str = "",
+    max_retries: int = 2,
+    temperature: float = 0.4,
+    max_tokens: int = 1024,
+) -> LLMResult:
     """Call the LLM with bounded retries; never raise to the caller.
 
     Returns LLMResult(text, used_llm). On total failure, used_llm is False and
@@ -62,16 +73,18 @@ def complete(prompt: str, *, system: str = "", max_retries: int = 2, temperature
                 model=_GROQ_MODEL,
                 messages=messages,
                 temperature=temperature,
+                max_tokens=max_tokens,
+                timeout=_GROQ_TIMEOUT,
             )
             return LLMResult(resp.choices[0].message.content or "", used_llm=True)
-        except Exception as err:  # rate limit, network, etc.
+        except Exception as err:  # rate limit, network, timeout, etc.
             last_err = err
             if attempt < max_retries:
                 time.sleep(1.5 * (attempt + 1))  # simple backoff
             continue
 
     # All retries exhausted -> signal fallback.
-    print(f"[llm] all retries failed, falling back to local generation: {last_err}")
+    logger.warning("all retries failed, falling back to local generation: %s", last_err)
     return LLMResult("", used_llm=False)
 
 

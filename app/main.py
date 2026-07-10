@@ -12,7 +12,7 @@ import os
 import uuid
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 
 from .agent import build_plan, execute_tasks, reflect_and_revise
 from .document import OUTPUT_DIR, build_document
@@ -24,6 +24,12 @@ app = FastAPI(
     description="Autonomous agent that plans, writes and delivers a polished Word document.",
     version="1.0.0",
 )
+
+
+@app.get("/", include_in_schema=False)
+def root():
+    # Convenience: land visitors on the interactive Swagger UI.
+    return RedirectResponse(url="/docs")
 
 
 @app.get("/health")
